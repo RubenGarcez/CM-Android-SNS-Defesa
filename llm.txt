@@ -1,0 +1,630 @@
+LLM utilizado: ChatGPT
+
+Got this error:
+E/SQLiteLog(12082): (1) near ")": syntax error
+I/flutter (12082): error DatabaseException(near ")": syntax error (code 1 SQLITE_ERROR): , while compiling: CREATE TABLE hospital(id TEXT PRIMARY KEY, latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, address TEXT NOT NULL, phoneNumber TEXT NOT NULL, email TEXT NOT NULL, district TEXT NOT NULL, hasEmergency BOOL NOT NULL,)) sql 'CREATE TABLE hospital(id TEXT PRIMARY KEY, latitude DOUBLE NOT NULL, longitude DOUBLE NOT NULL, address TEXT NOT NULL, phoneNumber TEXT NOT NULL, email TEXT NOT NULL, district TEXT NOT NULL, hasEmergency BOOL NOT NULL,)' args [] during open, closing...
+
+
+ Problem
+In this SQL:
+
+sql
+Copy
+Edit
+CREATE TABLE hospital(
+  id TEXT PRIMARY KEY,
+  latitude DOUBLE NOT NULL,
+  longitude DOUBLE NOT NULL,
+  address TEXT NOT NULL,
+  phoneNumber TEXT NOT NULL,
+  email TEXT NOT NULL,
+  district TEXT NOT NULL,
+  hasEmergency BOOL NOT NULL,
+)
+There’s an extra comma before the closing parenthesis ) — SQL does not allow a trailing comma after the last column definition.
+
+✅ Fix
+Remove the comma after hasEmergency BOOL NOT NULL.
+
+------------------------------------------------------
+how do i make the code wait x seconds ?
+
+
+ChatGPT said:
+To make your Flutter/Dart code wait for a specific number of seconds, you can use Future.delayed. Here's how:
+
+✅ In an async function:
+
+await Future.delayed(Duration(seconds: 2));
+This waits for 2 seconds before continuing execution.
+
+🔁 Example:
+
+void someFunction() async {
+  print("Waiting...");
+  await Future.delayed(Duration(seconds: 3));
+  print("Done waiting!");
+}
+
+-------------------------------------------------------
+
+ADD MAP CREATION
+
+
+-------------------------------------------------
+
+
+i'd like help adding the api key. Where should i put it in the manifest file ?
+
+
+ChatGPT said:
+Great! To use Google Maps in your Flutter app, you need to provide the API key in the Android and optionally iOS project configuration.
+
+Let’s handle the Android setup first (which is required for running the app on Android devices or emulators).
+
+✅ Step-by-Step: Add Google Maps API Key to Android
+1. Get your API key
+If you haven’t already:
+
+Go to Google Cloud Console.
+
+Create a project or select an existing one.
+
+Enable Maps SDK for Android.
+
+Go to APIs & Services > Credentials, and create a new API key.
+
+2. Open your Android Manifest
+Navigate to:
+
+android/app/src/main/AndroidManifest.xml
+Then inside the <application> tag, add this line:
+
+<meta-data
+    android:name="com.google.android.geo.API_KEY"
+    android:value="YOUR_API_KEY_HERE"/>
+Example:
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.yourcompany.yourapp">
+
+    <application
+        android:label="Your App Name"
+        android:icon="@mipmap/ic_launcher">
+        
+        <!-- ADD THIS LINE BELOW -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="YOUR_REAL_API_KEY_HERE"/>
+
+        <!-- Other configuration like activities -->
+        
+    </application>
+
+</manifest>
+
+------------------------------------------------------------------
+
+Ok, i got the map working. There are 2 things i want to do:
+1- i want to show an icon where my current location is;
+2- the markers are not appearing, so i need to fix it
+
+
+ChatGPT said:
+Great to hear the map is working! Let's tackle both of your goals:
+
+✅ 1. Show an icon for your current location
+You’ve already enabled:
+
+myLocationEnabled: true,
+That’s perfect — it shows the blue dot for your current location. If that’s not working, make sure of the following:
+
+✔️ Permissions required:
+Ensure your app has location permissions:
+
+a. Add to AndroidManifest.xml (outside the <application> tag):
+
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+b. Ask for location permission at runtime using permission_handler:
+Add to pubspec.yaml:
+
+
+permission_handler: ^11.0.1
+Then, in your code (e.g., in initState):
+
+import 'package:permission_handler/permission_handler.dart';
+
+@override
+void initState() {
+  super.initState();
+  _requestPermission();
+}
+
+Future<void> _requestPermission() async {
+  final status = await Permission.location.request();
+  if (status.isGranted) {
+    print('Location permission granted');
+  } else {
+    print('Location permission denied');
+  }
+}
+✅ 2. Show markers for hospitals
+You mentioned markers are not appearing. Here's how to fix that:
+
+a. Create a set of markers and pass it to the map:
+Add a Set<Marker> field to your state:
+
+
+Set<Marker> _markers = {};
+Then, in your initState, fetch hospitals and add markers:
+
+
+@override
+void initState() {
+  super.initState();
+  _requestPermission(); // if needed
+  _loadHospitals();
+}
+b. Load hospitals and add markers:
+
+Future<void> _loadHospitals() async {
+  final hospitals = await context.read<HttpSnsDataSource>().getAllHospitals();
+
+  setState(() {
+    _markers = hospitals.map((hospital) {
+      return Marker(
+        markerId: MarkerId(hospital.id.toString()),
+        position: LatLng(hospital.latitude, hospital.longitude),
+        infoWindow: InfoWindow(title: hospital.name),
+      );
+    }).toSet();
+  });
+}
+c. Use _markers in your GoogleMap widget:
+
+GoogleMap(
+  initialCameraPosition: _initialPosition,
+  onMapCreated: _onMapCreated,
+  myLocationEnabled: true,
+  markers: _markers,
+)
+
+----------------------------------------------------------------
+
+Great. It's all working now. Now i would like to get the distance between my location and the hospital. Do  you know how ?
+
+
+ChatGPT said:
+Awesome! 🎉 Glad everything is working.
+
+To calculate the distance between your location and a hospital, the best way in Flutter is to use the geolocator package — which includes a distanceBetween function.
+
+✅ Step-by-Step: Calculate Distance
+1. Add geolocator to pubspec.yaml (if not already)
+
+dependencies:
+  geolocator: ^10.0.1
+2. Import the package
+
+import 'package:geolocator/geolocator.dart';
+3. Use Geolocator.distanceBetween()
+
+double distanceInMeters = Geolocator.distanceBetween(
+  userLat,         // your location
+  userLng,
+  hospitalLat,     // hospital location
+  hospitalLng,
+);
+It returns the distance in meters as a double.
+
+✅ Example
+
+Future<double> calculateDistanceToHospital(Hospital hospital) async {
+  Position position = await Geolocator.getCurrentPosition(
+    desiredAccuracy: LocationAccuracy.high,
+  );
+
+  return Geolocator.distanceBetween(
+    position.latitude,
+    position.longitude,
+    hospital.latitude,
+    hospital.longitude,
+  );
+}
+
+-------------------------------------------------------------------
+
+Ok, so this is how my code is working: 
+I have the list_page, that has a list of hospitals. When i press one of those hospitals, it opens a hospital_detail_page, that has the specific hospital details. This detail page is the one where the distance needs to be. It is synchronous. The one problem i have is, i want to get the location when i open the hospital, and not before it, because the current distance is what matters. Sot he problem is when i click on the detail page the first time, the code probably runs the getDistance, but doesnt update it in time to show it because it is synchronous, right?
+
+
+ChatGPT said:
+Exactly — you're spot on. Here's a breakdown of what's happening and how to fix it:
+
+🧠 Problem Summary
+You're navigating from List_page ➝ HospitalDetailPage.
+Inside HospitalDetailPage, you want to:
+
+✅ Get the current location
+✅ Calculate distance to the selected hospital
+❌ But the widget is synchronous, so it builds before the async distance is ready.
+
+Result: You see nothing (or placeholder), and it never updates because build() doesn’t wait.
+
+✅ Solution: Use StatefulWidget + initState + setState
+You only need to:
+
+Make HospitalDetailPage a StatefulWidget
+
+Use initState() to start the distance calculation after the screen loads
+
+Store the result in a double? _distanceInMeters, then update the UI via setState
+
+✅ Example Implementation
+Step 1: Convert your HospitalDetailPage to a StatefulWidget
+
+class HospitalDetailPage extends StatefulWidget {
+  final Hospital hospital;
+  const HospitalDetailPage({required this.hospital, super.key});
+
+  @override
+  State<HospitalDetailPage> createState() => _HospitalDetailPageState();
+}
+
+class _HospitalDetailPageState extends State<HospitalDetailPage> {
+  double? _distanceInMeters;
+
+  @override
+  void initState() {
+    super.initState();
+    _calculateDistance();
+  }
+
+  Future<void> _calculateDistance() async {
+    final position = await Geolocator.getCurrentPosition();
+    final distance = Geolocator.distanceBetween(
+      position.latitude,
+      position.longitude,
+      widget.hospital.latitude,
+      widget.hospital.longitude,
+    );
+
+    setState(() {
+      _distanceInMeters = distance;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.hospital.name)),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.hospital.address),
+            // Add more hospital info...
+            const SizedBox(height: 20),
+            Text(
+              _distanceInMeters != null
+                  ? 'Distância: ${(_distanceInMeters! / 1000).toStringAsFixed(2)} km'
+                  : 'Calculando distância...',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+----------------------------------------------------------
+
+what if i do this
+@override
+  void initState() {
+    super.initState();
+    setState(() {
+      widget.hospital.getDistance();
+    });
+  }
+
+
+ChatGPT said:
+That approach won’t work as expected — and here’s why:
+
+🧨 Problem with Your Code
+
+@override
+void initState() {
+  super.initState();
+  setState(() {
+    widget.hospital.getDistance();
+  });
+}
+You're calling an async function inside setState(), but setState() must run synchronously.
+
+getDistance() is likely Future<double> — but you're not awaiting it.
+
+This causes the function to be called, but nothing waits for the result, so the state doesn't update when the distance is available.
+
+✅ Correct Way: Call the Future and then setState() When It Completes
+Instead of calling setState() around the async function, await it first, then update the state:
+
+✅ Proper initState() with async logic:
+
+@override
+void initState() {
+  super.initState();
+  _loadDistance();
+}
+
+Future<void> _loadDistance() async {
+  final distance = await widget.hospital.getDistance();
+  setState(() {
+    _distanceInMeters = distance;
+  });
+}
+Then in build(), you can show:
+
+Text(_distanceInMeters != null
+    ? 'Distância: ${(_distanceInMeters! / 1000).toStringAsFixed(2)} km'
+    : 'Calculando distância...');
+
+----------------------------------------------------------------
+
+
+
+In a video, my professor was using a provider for the connectivity module, and it was also a required variable for the sns_repository. But i wasn't able to do it with the abstract connectivity module, so i didn't do it like he did. Also, my professor tells us that we can't have a provider for sns_repository. What do you think ?
+No. This was the original connectivity module> 
+abstract class ConnectivityModule {
+  Future<bool> checkConnectivity();
+}
+
+It works with the tests, but it does not work in the emulator. I think the only way for it to work on the emulator is by giving it a provider, but i cant give it a provider if its abstract
+
+
+ChatGPT said:
+Thanks for the clarification — that makes total sense now.
+
+Here’s the key issue you're facing:
+
+🔍 Your Problem in a Nutshell
+✅ Your tests rely on ConnectivityModule being abstract, because they use a FakeConnectivityModule that extends it.
+
+❌ Your app runtime (emulator) fails because you're never injecting a concrete implementation of that abstract ConnectivityModule.
+
+❌ You tried doing ConnectivityModule().checkConnectivity(), but you can’t instantiate an abstract class.
+
+✅ The Correct Solution
+You can absolutely use Provider with an abstract class. You just need to provide a concrete implementation of it in main.dart.
+
+✅ Step 1: Keep ConnectivityModule Abstract
+Keep it like this:
+
+abstract class ConnectivityModule {
+  Future<bool> checkConnectivity();
+}
+✅ Step 2: Create RealConnectivityModule
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+
+class RealConnectivityModule implements ConnectivityModule {
+  @override
+  Future<bool> checkConnectivity() async {
+    final result = await Connectivity().checkConnectivity();
+    return result == ConnectivityResult.mobile || result == ConnectivityResult.wifi;
+  }
+}
+✅ Step 3: Register RealConnectivityModule in your main.dart via Provider
+Update your MultiProvider like this:
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final httpDataSource = HttpSnsDataSource();
+  final sqflite = SqfliteSnsDataSource();
+  final connectivity = RealConnectivityModule(); // ✅
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider<HttpSnsDataSource>.value(value: httpDataSource),
+        Provider<SqfliteSnsDataSource>.value(value: sqflite),
+        Provider<ConnectivityModule>.value(value: connectivity), // ✅ ABSTRACT TYPE, CONCRETE INSTANCE
+      ],
+      child: const MyApp(),
+    ),
+  );
+}
+Yes — you can provide an abstract type (ConnectivityModule) as long as the value is a concrete class (RealConnectivityModule).
+
+✅ Step 4: Inject it into SnsRepository
+
+final repository = SnsRepository(
+  httpclient: context.read<HttpSnsDataSource>(),
+  dataBase: context.read<SqfliteSnsDataSource>(),
+  connectivity: context.read<ConnectivityModule>(), // ✅ works fine
+);
+🧪 Why This Works
+✅ In tests, your professor provides FakeConnectivityModule() through the Provider<ConnectivityModule>.
+
+✅ In the app, you provide RealConnectivityModule() through the Provider<ConnectivityModule>.
+
+✅ Both use the same ConnectivityModule abstract interface.
+
+✅ No changes are needed in the test code.
+
+-------------------------------------------------------------------
+
+I'm trying to solve a pump and settle time-out error in my dashboard. I want to get the closes hospital, and i do that by going through my repository with a for and saving the closest hospital.
+I also noticed that i can't call the geolocation module that many times , because it takes some time. 
+So i decided to call the location once, and pass it into the functions. But i'm having some issues with calling it since it's a future, so where can i call the initial location in the dashboard_page ?
+
+You're absolutely right — repeatedly calling Geolocator.getCurrentPosition() inside a loop will slow things down significantly and often trigger pump-and-settle timeout errors during testing.
+
+✅ Best Practice: Fetch the user's location once, then compute distances
+You're on the right track — you should:
+
+Fetch the user's position once at the beginning.
+
+Pass that position into the distance function for each hospital.
+
+🧠 Where to call the location in dashboard_page?
+Since you’re using FutureBuilder<Hospital> to display the closest hospital, you should wrap both the location fetch and closest hospital logic into one Future, and pass that Future into your builder.
+
+✅ Step-by-step fix
+1. Modify getClosestHospital to accept a Position
+
+Future<Hospital> getClosestHospital(Position userPosition) async {
+  final hospitals = await getAllHospitals();
+
+  Hospital? closest;
+  double minDistance = double.infinity;
+
+  for (Hospital hospital in hospitals) {
+    double dist = Geolocator.distanceBetween(
+      userPosition.latitude,
+      userPosition.longitude,
+      hospital.latitude,
+      hospital.longitude,
+    );
+
+    if (dist < minDistance) {
+      minDistance = dist;
+      closest = hospital;
+    }
+  }
+
+  closest!.distancia = minDistance / 1000; // store for display, optional
+  return closest;
+}
+2. Create a function in dashboard_page to fetch the location and closest hospital
+
+Future<Hospital> _loadClosestHospital(SnsRepository repository) async {
+  final userPosition = await Geolocator.getCurrentPosition(
+    desiredAccuracy: LocationAccuracy.high,
+  );
+  return repository.getClosestHospital(userPosition);
+}
+3. Use that function in your FutureBuilder
+Update the dashboard like this:
+
+FutureBuilder<Hospital>(
+  future: _loadClosestHospital(repository),
+  builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const CircularProgressIndicator();
+    } else if (snapshot.hasError) {
+      return Text('Erro: ${snapshot.error}');
+    } else if (!snapshot.hasData) {
+      return const Text('Nenhum hospital encontrado.');
+    }
+
+    final hospital = snapshot.data!;
+    return _buildHospitalCard(
+      hospital,
+      const Key('closest-hospital-card'),
+      Text('${hospital.distancia?.toStringAsFixed(2)} km'),
+    );
+  },
+)
+✅ Summary
+Call Geolocator.getCurrentPosition() only once.
+
+Move it into a helper function like _loadClosestHospital.
+
+Pass the Position to getClosestHospital.
+
+Avoid any .await inside tight loops whenever possible.
+
+------------------------------------------------------
+
+My tests are still timing out. Maybe i did something wrong. Nevermind these for now.
+
+I forgot to mention that my teacher asked us to implement this class:
+import 'package:location/location.dart';
+
+abstract class LocationModule {
+  Stream<LocationData> onLocationChanged();
+}
+Could this be the key ?
+
+
+ChatGPT said:
+Yes — that could absolutely be the key to solving your timeouts and test failures.
+
+Here's why:
+
+✅ Why LocationModule Matters
+Your professor gave you this class:
+
+abstract class LocationModule {
+  Stream<LocationData> onLocationChanged();
+}
+This suggests he wants you to inject location behavior via this abstraction — most likely to:
+
+✅ Control how location is used in the app (production vs testing).
+
+✅ Mock location easily during tests to avoid real GPS calls (which are slow, flaky, and fail in CI).
+
+✅ Prevent timeouts caused by Geolocator.getCurrentPosition() or similar real GPS calls in widget tests.
+
+🚫 Problem with your current code
+In your getClosestHospital() function, you use this:
+
+Position position = await Geolocator.getCurrentPosition();
+That directly uses the platform GPS, which:
+
+❌ Cannot be mocked easily in tests.
+
+❌ Causes delays and timeouts in pumpAndSettle.
+
+❌ Violates your professor’s architecture by ignoring LocationModule.
+
+✅ The Right Approach
+You should:
+
+Implement LocationModule in production code using location package.
+
+Inject it into your SnsRepository (or wherever needed).
+
+Use the injected module to get location data instead of Geolocator.
+
+Provide a fake implementation for tests that emits a fixed location.
+
+✅ Example Implementation
+1. Production LocationModule
+
+import 'package:location/location.dart';
+
+class RealLocationModule extends LocationModule {
+  final Location _location = Location();
+
+  @override
+  Stream<LocationData> onLocationChanged() {
+    return _location.onLocationChanged;
+  }
+
+  Future<LocationData> getCurrentLocation() async {
+    return await _location.getLocation();
+  }
+}
+
+-----------------------------------------------------
+
+1 thing i'm confused about. You made a class called RealLocationModule. This si the one i should use in sns_repository ?
+
+
+ChatGPT said:
+Yes — exactly! ✅
+
+You should use RealLocationModule as the concrete implementation of the LocationModule when running the app normally, like in the emulator or on a real device.
+
+🔁 Recap:
+LocationModule → the abstract class your professor requires.
+
+RealLocationModule → the implementation that uses the real device location.
+
