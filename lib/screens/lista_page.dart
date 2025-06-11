@@ -65,6 +65,15 @@ class _Lista_pageState extends State<Lista_page> {
 
     return "Hospitais    Avaliacoes: ${nrAval}";
   }
+  Color getColour(Hospital hosp){
+    if(hosp.proximidade == "Comboio"){
+      return Colors.green;
+    }else if(hosp.proximidade == "Metro"){
+      return Colors.blue;
+    }else{
+      return Colors.red;
+    }
+  }
 
   void _filterHospitals() {
     final query = searchController.text.toLowerCase();
@@ -120,6 +129,7 @@ class _Lista_pageState extends State<Lista_page> {
                     itemBuilder: (context, index) {
                       Hospital hospital = filteredHospitals[index];
                       return Card(
+                        color: getColour(hospital),
                         margin: EdgeInsets.symmetric(vertical: 5.0),
                         child: ListTile(
                           title: Text(hospital.name),
