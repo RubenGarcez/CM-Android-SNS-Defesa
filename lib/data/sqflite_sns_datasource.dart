@@ -87,6 +87,16 @@ class SqfliteSnsDataSource extends SnsDataSource {
     return hospitals;
   }
 
+  Future<int> getAllAvals() async{
+    if (_database == null) {
+      throw Exception('Forgot to Initiate Database?');
+    }
+    List result = await _database!.rawQuery("SELECT * FROM evaluation_report");
+    List<EvaluationReport> evals =
+    result.map((entry) => EvaluationReport.fromDB(entry)).toList();
+    return evals.length;
+  }
+
   @override
   Future<Hospital> getHospitalDetailById(int hospitalId) async {
     List avacs = [];

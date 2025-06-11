@@ -20,6 +20,7 @@ class _Lista_pageState extends State<Lista_page> {
   List<Hospital> allHospitals = [];
   List<Hospital> filteredHospitals = [];
   late Future<List<Hospital>> hospitalsFuture; // 👈 hold the future
+  int nrAval = 0;
 
   @override
   void initState() {
@@ -44,7 +45,25 @@ class _Lista_pageState extends State<Lista_page> {
     List<Hospital> hospitals = await repository.getAllHospitals();
     allHospitals = hospitals;
     filteredHospitals = hospitals;
+
     return hospitals;
+  }
+
+  String getDefesaAppbar(){
+    final httpClient = context.read<HttpSnsDataSource>();
+    final dataBase = context.read<SqfliteSnsDataSource>();
+    final connectivity = context.read<ConnectivityModule>();
+    final location = context.read<LocationModule>();
+
+    final repository = SnsRepository(
+      httpclient: httpClient,
+      dataBase: dataBase,
+      connectivity: connectivity,
+      location: location,
+    );
+    repository.getAllAvals();
+
+    return "Hospitais    Avaliacoes: ${nrAval}";
   }
 
   void _filterHospitals() {
@@ -66,7 +85,7 @@ class _Lista_pageState extends State<Lista_page> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Hospitals')),
+      appBar: AppBar(title: Text(getDefesaAppbar()),),
       body: Padding(
         padding: const EdgeInsets.all(8.0),
         child: FutureBuilder<List<Hospital>>(

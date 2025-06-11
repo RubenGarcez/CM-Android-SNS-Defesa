@@ -134,6 +134,9 @@ class SnsRepository extends SnsDataSource {
     }
   }
 
+  Future<int> getAllAvals() async{
+    return dataBase.getAllAvals();
+  }
   @override
   Future<void> insertWaitingTime(int hospitalId, waitingTime) {
     // TODO: implement insertWaitingTime

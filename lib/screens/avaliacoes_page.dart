@@ -302,7 +302,17 @@ class _Avaliacoes_pageState extends State<Avaliacoes_page> {
               duration: Duration(seconds: 3),
             ),
           );
-        } else {
+
+        } else if(_avaliacao < 3 && _notas == ''){
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Por favor preenche o comentário'),
+              backgroundColor: Colors.red,
+              duration: Duration(seconds: 3),
+            ),
+          );
+        }
+        else {
           count++;
           final httpClient = context.read<HttpSnsDataSource>();
           final dataBase = context.read<SqfliteSnsDataSource>();

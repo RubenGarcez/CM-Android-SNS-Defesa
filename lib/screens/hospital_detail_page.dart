@@ -11,6 +11,7 @@ import '../models/evaluation_report.dart';
 
 class HospitalDetailPage extends StatefulWidget {
   final Hospital hospital;
+
   const HospitalDetailPage({required this.hospital, super.key});
 
   @override
@@ -20,6 +21,7 @@ class HospitalDetailPage extends StatefulWidget {
 class _HospitalDetailPageState extends State<HospitalDetailPage> {
   String _distanceInMeters = "";
   bool _distanceLoaded = false;
+  static int count = 0;
 
   @override
   void didChangeDependencies() {
@@ -38,33 +40,37 @@ class _HospitalDetailPageState extends State<HospitalDetailPage> {
     });
   }
 
-  Future<List<EvaluationReport>> getReports() async{
+  Future<List<EvaluationReport>> getReports() async {
     SqfliteSnsDataSource sqf = context.read<SqfliteSnsDataSource>();
     HttpSnsDataSource http = context.read<HttpSnsDataSource>();
     final connectivity = context.read<ConnectivityModule>();
     final location = context.read<LocationModule>();
 
-    Hospital hosp = await SnsRepository(httpclient: http, dataBase: sqf, connectivity: connectivity, location: location).getHospitalDetailById(widget.hospital.id);
+    Hospital hosp = await SnsRepository(
+            httpclient: http,
+            dataBase: sqf,
+            connectivity: connectivity,
+            location: location)
+        .getHospitalDetailById(widget.hospital.id);
     return hosp.reports;
   }
 
-  Future<String> getMedia() async{
+  Future<String> getMedia() async {
     List<EvaluationReport> reports = await getReports();
     double media = 0;
-    for(int i = 0; i < reports.length; ++i){
+    for (int i = 0; i < reports.length; ++i) {
       media += reports[i].avaliacao;
     }
     media /= reports.length;
-    if(media.isNaN){
+    if (media.isNaN) {
       return "Indisponivel";
-    }else{
+    } else {
       return media.toString();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
       appBar: AppBar(title: Text(widget.hospital.name)),
       body: Padding(
@@ -76,14 +82,17 @@ class _HospitalDetailPageState extends State<HospitalDetailPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Hospital:', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Hospital:',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
                   SizedBox(height: 8),
                   Text(widget.hospital.name),
                   Text(widget.hospital.address),
                   Text(widget.hospital.district),
                   Text('${widget.hospital.phoneNumber}'),
                   Text(widget.hospital.email),
-                  Text(widget.hospital.hasEmergency ? 'Tem urgência' : 'Sem urgência'),
+                  Text(widget.hospital.hasEmergency
+                      ? 'Tem urgência'
+                      : 'Sem urgência'),
                   Text('${(_distanceInMeters)} metros até este hospital'),
                   FutureBuilder<String>(
                     future: getMedia(),
@@ -98,7 +107,8 @@ class _HospitalDetailPageState extends State<HospitalDetailPage> {
                         return Text('No data');
                       }
                     },
-                  )
+                  ),
+                  createButton(widget.hospital.id, count++ , 5, DateTime.now(), "Gostei")
                 ],
               ),
             ),
@@ -130,7 +140,8 @@ class _HospitalDetailPageState extends State<HospitalDetailPage> {
                         title: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(DateFormat("dd/MM/yyyy HH:mm").format(avaliacao.dateTime)),
+                            Text(DateFormat("dd/MM/yyyy HH:mm")
+                                .format(avaliacao.dateTime)),
                             Text('${avaliacao.avaliacao}'),
                             Text(avaliacao.notas),
                           ],
@@ -143,6 +154,41 @@ class _HospitalDetailPageState extends State<HospitalDetailPage> {
             ),
           ),
         ]),
+      ),
+    );
+  }
+
+  Widget createButton(
+      int hospitalId, int id, int avaliacao, DateTime datetime, String notas) {
+    return OutlinedButton.icon(
+      key: const Key('evaluation-form-submit-button'),
+      onPressed: () async {
+        final httpClient = context.read<HttpSnsDataSource>();
+        final dataBase = context.read<SqfliteSnsDataSource>();
+        final connectivity = context.read<ConnectivityModule>();
+        final location = context.read<LocationModule>();
+
+        await SnsRepository(
+                httpclient: httpClient,
+                dataBase: dataBase,
+                connectivity: connectivity,
+                location: location)
+            .attachEvaluation(
+          hospitalId,
+          EvaluationReport(
+            id: id,
+            avaliacao: avaliacao,
+            dateTime: datetime,
+            notas: notas,
+            hospitalId: hospitalId,
+          ),
+        );
+      },
+      icon: const Icon(Icons.send, color: Colors.brown),
+      label: const Text("Gostei", style: TextStyle(color: Colors.brown)),
+      style: OutlinedButton.styleFrom(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
       ),
     );
   }
