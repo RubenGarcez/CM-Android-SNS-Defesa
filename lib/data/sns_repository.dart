@@ -35,8 +35,7 @@ class SnsRepository extends SnsDataSource {
         phoneNumber: 0,
         email: "0",
         district: "district",
-        hasEmergency: false,
-        proximidade: null);
+        hasEmergency: false);
 
     highest.media = 0;
 

@@ -17,7 +17,7 @@ class HttpSnsDataSource extends SnsDataSource {
     final HttpClient _client = HttpClient();
     try{
       final response = await _client.get(
-          url: 'https://shorturl.at/CVY0w');
+          url: 'https://servicos.min-saude.pt/pds/api/tems/institution');
       //servicos.min-saude.pt/pds/api/tems/standbyTime/
       if (response.statusCode == 200) {
         final responseJSON = jsonDecode(response.body);

@@ -15,7 +15,6 @@ class Hospital {
   List<EvaluationReport> reports = [];
   String district;
   bool hasEmergency;
-  String? proximidade;
   double media = 0;
   double distancia = 9999999;
 
@@ -29,7 +28,6 @@ class Hospital {
     required this.email,
     required this.district,
     required this.hasEmergency,
-    required this.proximidade,
   });
 
   factory Hospital.fromJSON(Map<String, dynamic> map) {
@@ -49,7 +47,7 @@ class Hospital {
       hasEmergency: (map['HasEmergency'] is bool)
           ? map['HasEmergency']
           : (map['HasEmergency']?.toString().toLowerCase() == 'true'),
-      proximidade: map['Proximidade']?.toString() ?? null
+
     );
   }
 
@@ -70,7 +68,6 @@ class Hospital {
       hasEmergency: (map['hasEmergency'] is bool)
           ? map['hasEmergency']
           : (map['hasEmergency']?.toString().toLowerCase() == 'true'),
-      proximidade: map['proximidade']?.toString() ?? null,
     );
   }
 
@@ -85,7 +82,6 @@ class Hospital {
       'email': email,
       'district': district,
       'hasEmergency': (hasEmergency ) ? 1 : 0,
-      'proximidade': (proximidade),
       'media': (media)
     };
   }

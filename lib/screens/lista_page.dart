@@ -45,26 +45,15 @@ class _Lista_pageState extends State<Lista_page> {
     List<Hospital> hospitals = await repository.getAllHospitals();
     allHospitals = hospitals;
     filteredHospitals = hospitals;
+    nrAval = await repository.getAllAvals();
 
     return hospitals;
   }
 
   String getDefesaAppbar(){
-    final httpClient = context.read<HttpSnsDataSource>();
-    final dataBase = context.read<SqfliteSnsDataSource>();
-    final connectivity = context.read<ConnectivityModule>();
-    final location = context.read<LocationModule>();
-
-    final repository = SnsRepository(
-      httpclient: httpClient,
-      dataBase: dataBase,
-      connectivity: connectivity,
-      location: location,
-    );
-    repository.getAllAvals();
-
     return "Hospitais    Avaliacoes: ${nrAval}";
   }
+  /*
   Color getColour(Hospital hosp){
     if(hosp.proximidade == "Comboio"){
       return Colors.green;
@@ -74,7 +63,7 @@ class _Lista_pageState extends State<Lista_page> {
       return Colors.red;
     }
   }
-
+*/
   void _filterHospitals() {
     final query = searchController.text.toLowerCase();
     setState(() {
@@ -129,7 +118,7 @@ class _Lista_pageState extends State<Lista_page> {
                     itemBuilder: (context, index) {
                       Hospital hospital = filteredHospitals[index];
                       return Card(
-                        color: getColour(hospital),
+                        //color: getColour(hospital),
                         margin: EdgeInsets.symmetric(vertical: 5.0),
                         child: ListTile(
                           title: Text(hospital.name),

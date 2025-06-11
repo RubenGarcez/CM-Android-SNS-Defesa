@@ -124,7 +124,6 @@ class SqfliteSnsDataSource extends SnsDataSource {
         email: "",
         district: "",
         hasEmergency: false,
-        proximidade: null,
       );
     }
   }

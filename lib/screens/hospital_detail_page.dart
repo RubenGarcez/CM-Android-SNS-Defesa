@@ -108,7 +108,6 @@ class _HospitalDetailPageState extends State<HospitalDetailPage> {
                       }
                     },
                   ),
-                  Text('${widget.hospital.proximidade}'),
                   createButton(widget.hospital.id, count++ , 5, DateTime.now(), "Gostei")
                 ],
               ),
